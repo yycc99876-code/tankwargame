@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(start:*)",
+      "Bash(cmd /c start \"\" \"C:\\\\Users\\\\CHOU\\\\Desktop\\\\TankWar_Simple\\\\claude-code-capabilities.html\")",
+      "Bash(tasklist)",
+      "Bash(findstr \"chrome\")",
+      "Bash(uv run:*)",
+      "Bash(cmd /c start chrome http://localhost:8000)",
+      "Bash(python:*)",
+      "Bash(findstr chrome:*)",
+      "Bash(reg query:*)",
+      "Bash(cmd /c \"reg query HKCU\\\\Software\\\\Google\\\\Chrome\\\\Extensions /f claude\")",
+      "Bash(gh repo:*)",
+      "Bash(gh auth:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git config:*)",
+      "Bash(git remote:*)",
+      "Bash(git push:*)",
+      "Bash(ping:*)",
+      "Bash(echo \"HTTP_PROXY: $HTTP_PROXY\")",
+      "Bash(echo \"HTTPS_PROXY: $HTTPS_PROXY\")",
+      "Bash(echo \"http_proxy: $http_proxy\")",
+      "Bash(echo \"https_proxy: $https_proxy\")",
+      "Bash(curl:*)",
+      "Bash(powershell -Command \"Test-NetConnection -ComputerName github.com -Port 443\")"
+    ]
+  }
+}
