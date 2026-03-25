@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Claude Code 能力边界演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #eee;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            padding: 40px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            margin-bottom: 40px;
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d9ff, #ff6b9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 1.1em;
+        }
+
+        .section {
+            margin-bottom: 50px;
+        }
+
+        .section-title {
+            font-size: 1.8em;
+            margin-bottom: 20px;
+            color: #00d9ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 30px;
+            background: #ff6b9d;
+            border-radius: 2px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 12px;
+            padding: 25px;
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            background: rgba(255,255,255,0.08);
+            border-color: rgba(0,217,255,0.3);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .card-icon {
+            font-size: 2em;
+        }
+
+        .card-title {
+            font-size: 1.3em;
+            color: #fff;
+        }
+
+        .card-content {
+            color: #aaa;
+            line-height: 1.6;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+
+        .badge.core {
+            background: rgba(0,217,255,0.2);
+            color: #00d9ff;
+        }
+
+        .badge.limited {
+            background: rgba(255,165,0,0.2);
+            color: #ffa500;
+        }
+
+        .boundary-section {
+            background: rgba(255,0,0,0.05);
+            border: 1px solid rgba(255,100,100,0.3);
+            border-radius: 12px;
+            padding: 25px;
+        }
+
+        .boundary-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 15px;
+            padding: 15px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .boundary-item:last-child {
+            border-bottom: none;
+        }
+
+        .boundary-icon {
+            font-size: 1.5em;
+            min-width: 30px;
+        }
+
+        .demo-code {
+            background: #0d1117;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 15px;
+            font-family: 'Consolas', monospace;
+            font-size: 0.9em;
+            overflow-x: auto;
+        }
+
+        .demo-code .prompt {
+            color: #00d9ff;
+        }
+
+        .demo-code .response {
+            color: #aaa;
+        }
+
+        .tool-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .tool-tag {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.9em;
+            font-family: 'Consolas', monospace;
+        }
+
+        .comparison {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .comparison {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .compare-box {
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .compare-box.can {
+            background: rgba(0,200,100,0.1);
+            border: 1px solid rgba(0,200,100,0.3);
+        }
+
+        .compare-box.cannot {
+            background: rgba(255,100,100,0.1);
+            border: 1px solid rgba(255,100,100,0.3);
+        }
+
+        .compare-title {
+            font-size: 1.2em;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            margin-top: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Claude Code 能力边界演示</h1>
+            <p class="subtitle">了解 AI 助手在代码开发中的实际能力与限制</p>
+        </header>
+
+        <!-- 核心能力 -->
+        <section class="section">
+            <h2 class="section-title">核心能力</h2>
+            <div class="cards">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📄</span>
+                        <span class="card-title">文件操作</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>读取、编辑、创建任何文本文件</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">Read</span>
+                            <span class="tool-tag">Edit</span>
+                            <span class="tool-tag">Write</span>
+                            <span class="tool-tag">Glob</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🔍</span>
+                        <span class="card-title">代码搜索</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>快速搜索代码库中的文件和内容</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">Grep</span>
+                            <span class="tool-tag">Glob</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">⌨️</span>
+                        <span class="card-title">命令执行</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>运行 shell 命令、测试、构建项目</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">Bash</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🤖</span>
+                        <span class="card-title">AI Agent</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>部署专用子代理处理复杂任务</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">Agent</span>
+                            <span class="tool-tag">general-purpose</span>
+                            <span class="tool-tag">Explore</span>
+                            <span class="tool-tag">Plan</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📋</span>
+                        <span class="card-title">任务管理</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>创建和跟踪复杂的多步骤任务</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">TaskCreate</span>
+                            <span class="tool-tag">TaskUpdate</span>
+                            <span class="tool-tag">TaskList</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🌐</span>
+                        <span class="card-title">Web 搜索</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>获取最新信息、文档、API 参考</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">WebSearch</span>
+                            <span class="tool-tag">WebFetch</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">⏰</span>
+                        <span class="card-title">定时任务</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>设置重复执行的自动化任务</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">CronCreate</span>
+                            <span class="tool-tag">CronDelete</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🎨</span>
+                        <span class="card-title">计划模式</span>
+                    </div>
+                    <div class="card-content">
+                        <span class="badge core">核心</span>
+                        <p>探索代码库并设计实现方案</p>
+                        <div class="tool-list">
+                            <span class="tool-tag">EnterPlanMode</span>
+                            <span class="tool-tag">ExitPlanMode</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 实际示例 -->
+        <section class="section">
+            <h2 class="section-title">实际演示</h2>
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-icon">💻</span>
+                    <span class="card-title">对话示例</span>
+                </div>
+                <div class="card-content">
+                    <div class="demo-code">
+                        <div class="prompt">User: 帮我在项目中搜索所有使用 useState 的组件</div>
+                        <br>
+                        <div class="response">[使用 Grep 工具搜索]</div>
+                        <br>
+                        <div class="prompt">Claude: 找到 8 个文件使用 useState：</div>
+                        <div class="response">- src/components/Header.tsx:12</div>
+                        <div class="response">- src/components/Tank.tsx:24</div>
+                        <div class="response">- ...</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 能力对比 -->
+        <section class="section">
+            <h2 class="section-title">能力边界对比</h2>
+            <div class="comparison">
+                <div class="compare-box can">
+                    <div class="compare-title">✅ Claude Code 可以做</div>
+                    <ul style="color: #aaa; line-height: 2;">
+                        <li>理解现有代码库结构</li>
+                        <li>修复 bug 和实现新功能</li>
+                        <li>编写测试和运行测试</li>
+                        <li>重构和优化代码</li>
+                        <li>执行构建和部署命令</li>
+                        <li>搜索网络获取最新文档</li>
+                        <li>创建和管理多步骤任务</li>
+                        <li>深度探索大型代码库</li>
+                    </ul>
+                </div>
+                <div class="compare-box cannot">
+                    <div class="compare-title">❌ Claude Code 不能做</div>
+                    <ul style="color: #aaa; line-height: 2;">
+                        <li>访问本地文件系统以外的路径</li>
+                        <li>在没有权限的情况下操作远程服务</li>
+                        <li>运行需要图形界面的交互式程序</li>
+                        <li>直接修改已运行进程的状态</li>
+                        <li>绕过安全限制或权限检查</li>
+                        <li>预测未来事件或时间估算</li>
+                        <li>在没有用户授权时执行危险操作</li>
+                        <li>访问用户未明确共享的私有数据</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 限制说明 -->
+        <section class="section">
+            <h2 class="section-title">重要限制</h2>
+            <div class="boundary-section">
+                <div class="boundary-item">
+                    <span class="boundary-icon">🔒</span>
+                    <div>
+                        <strong>权限控制</strong>
+                        <p style="color: #aaa; margin-top: 5px;">危险操作需要用户授权（如删除文件、强制推送）</p>
+                    </div>
+                </div>
+                <div class="boundary-item">
+                    <span class="boundary-icon">📦</span>
+                    <div>
+                        <strong>上下文限制</strong>
+                        <p style="color: #aaa; margin-top: 5px;">对话历史有长度限制，超出时会自动压缩</p>
+                    </div>
+                </div>
+                <div class="boundary-item">
+                    <span class="boundary-icon">🎯</span>
+                    <div>
+                        <strong>非交互式命令</strong>
+                        <p style="color: #aaa; margin-top: 5px;">不能运行需要用户输入的交互式命令</p>
+                    </div>
+                </div>
+                <div class="boundary-item">
+                    <span class="boundary-icon">🌐</span>
+                    <div>
+                        <strong>网络搜索限制</strong>
+                        <p style="color: #aaa; margin-top: 5px;">Web 搜索功能仅在美国可用</p>
+                    </div>
+                </div>
+                <div class="boundary-item">
+                    <span class="boundary-icon">💾</span>
+                    <div>
+                        <strong>持久化记忆</strong>
+                        <p style="color: #aaa; margin-top: 5px;">只能写入项目的 memory 目录，不能直接修改系统配置</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 使用场景 -->
+        <section class="section">
+            <h2 class="section-title">最佳使用场景</h2>
+            <div class="cards">
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🐛</span>
+                        <span class="card-title">调试问题</span>
+                    </div>
+                    <div class="card-content">
+                        <p>快速定位 bug、分析错误日志、理解问题根源</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">✨</span>
+                        <span class="card-title">添加功能</span>
+                    </div>
+                    <div class="card-content">
+                        <p>实现新特性、集成 API、添加 UI 组件</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">🔄</span>
+                        <span class="card-title">重构代码</span>
+                    </div>
+                    <div class="card-content">
+                        <p>优化架构、改进代码质量、消除技术债务</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <span class="card-icon">📖</span>
+                        <span class="card-title">理解代码</span>
+                    </div>
+                    <div class="card-content">
+                        <p>探索新项目、解释代码逻辑、编写文档</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            <p>Claude Code - 下一代 AI 代码助手 | 由 Claude 4.6 驱动</p>
+        </footer>
+    </div>
+</body>
+</html>
